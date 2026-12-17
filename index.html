@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>대전 동구 가양동 · 3D 웨더 오비탈</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- Three.js & OrbitControls via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+  <!-- 3D Earth Canvas -->
+  <div id="globe-container"></div>
+
+  <!-- Weather VFX Overlay Canvas (Rain, Snow, Lightning, Sun, Fog) -->
+  <canvas id="weather-vfx-canvas"></canvas>
+
+  <!-- Cinematic Lightning Flash Overlay -->
+  <div id="lightning-overlay"></div>
+
+  <!-- Sci-Fi HUD Overlay -->
+  <div class="hud-wrapper">
+    <!-- Top Bar -->
+    <header class="hud-header glass-panel">
+      <div class="location-badge">
+        <span class="pulse-dot"></span>
+        <div>
+          <div class="hud-label">TARGET LOCKED · <span id="location-country">KOREA</span></div>
+          <h1 id="location-title" class="location-title">대전광역시 동구 가양동</h1>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="coords-box">
+          <span class="hud-label">COORDINATES</span>
+          <span id="location-coords" class="mono-text">36.3485° N, 127.4455° E</span>
+        </div>
+        <button id="change-loc-btn" class="action-btn secondary-btn" title="우리 동네 변경">
+          📍 동네 설정
+        </button>
+        <button id="fly-to-btn" class="action-btn" title="내 동네로 카메라 이동">
+          🎯 내 동네 포커스
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Weather Info Card (Left) -->
+    <main class="hud-main">
+      <section class="weather-card glass-panel">
+        <div class="weather-card-header">
+          <span class="hud-label">LIVE TELEMETRY · OPEN-METEO</span>
+          <span id="update-time" class="mono-text">동기화 중...</span>
+        </div>
+
+        <div class="current-weather">
+          <div class="temp-row">
+            <span id="weather-icon" class="weather-emoji">🛰️</span>
+            <div class="temp-group">
+              <span id="current-temp" class="temp-value">--°</span>
+              <span id="weather-desc" class="weather-desc">날씨 불러오는 중...</span>
+            </div>
+          </div>
+
+          <div class="weather-metrics">
+            <div class="metric-item">
+              <span class="metric-label">체감온도</span>
+              <span id="apparent-temp" class="metric-value">--°C</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">습도</span>
+              <span id="humidity" class="metric-value">--%</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">풍속</span>
+              <span id="wind-speed" class="metric-value">-- m/s</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">강수량</span>
+              <span id="precipitation" class="metric-value">-- mm</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hourly Forecast Strip -->
+        <div class="forecast-section">
+          <div class="hud-label">향후 6시간 예보</div>
+          <div id="hourly-forecast" class="hourly-strip">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Simulation Control Panel (Right / Bottom) -->
+      <div class="right-panels">
+        <aside class="storm-panel glass-panel">
+          <div class="hud-label">🌀 GLOBAL TYPHOONS & STORMS (NASA EONET)</div>
+          <div id="storm-list" class="storm-list">
+            <div class="sim-hint">전세계 기상 특보 불러오는 중...</div>
+          </div>
+        </aside>
+
+        <aside class="sim-panel glass-panel">
+          <div class="hud-label">VFX WEATHER SIMULATOR</div>
+          <p class="sim-hint">실제 날씨와 별개로 효과를 테스트해보세요</p>
+          <div class="sim-buttons">
+            <button class="sim-btn active" data-sim="auto">📡 실제 날씨</button>
+            <button class="sim-btn" data-sim="clear">☀️ 맑음</button>
+            <button class="sim-btn" data-sim="cloudy">☁️ 흐림</button>
+            <button class="sim-btn" data-sim="rain">🌧️ 비</button>
+            <button class="sim-btn" data-sim="snow">❄️ 눈</button>
+            <button class="sim-btn" data-sim="thunder">⛈️ 뇌우</button>
+            <button class="sim-btn" data-sim="fog">🌫️ 안개</button>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <!-- Neighborhood Search Modal -->
+  <div id="loc-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <div>
+          <div class="hud-label">SET YOUR NEIGHBORHOOD</div>
+          <h2>우리 동네 설정</h2>
+        </div>
+        <button id="close-modal-btn" class="icon-close-btn">✕</button>
+      </div>
+      <div class="search-row">
+        <input id="loc-search-input" type="text" placeholder="동네 또는 도시 이름 입력 (예: 가양동, 강남구, 부산, Tokyo)" />
+        <button id="loc-search-btn" class="action-btn">검색</button>
+      </div>
+      <div id="loc-search-results" class="search-results"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
